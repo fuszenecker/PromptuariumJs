@@ -12,13 +12,13 @@
   ],
   "license": "MIT",
   "author": "Fuszenecker Róbert",
-  "homepage": "https://github.com/fuszenecker/promptuarium-js#readme",
+  "homepage": "https://github.com/fuszenecker/PromptuariumJs#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/fuszenecker/promptuarium-js.git"
+    "url": "git+https://github.com/fuszenecker/PromptuariumJs.git"
   },
   "bugs": {
-    "url": "https://github.com/fuszenecker/promptuarium-js/issues"
+    "url": "https://github.com/fuszenecker/PromptuariumJs/issues"
   },
   "type": "module",
   "exports": {
