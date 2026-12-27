@@ -18,6 +18,9 @@ import {
 import { sameBytes } from './helpers.js';
 import { randomizer } from './random.js';
 
+// INTEROP_ROUNDS sets the number of the random objects
+const Seeds = Array.from({ length: Number(process.env.INTEROP_ROUNDS ?? 20) }, (_, index) => index + 1);
+
 const run = promisify(execFile);
 const pcfg =
   process.env.PCFG ?? resolve(import.meta.dirname, '../../Promptuarium/tools/PCfg/bin/Debug/net10.0/pcfg.dll');
@@ -59,7 +62,7 @@ describe.skipIf(!existsSync(pcfg))('cross-check with pcfg (C# reference implemen
     await rm(directory, { recursive: true, force: true });
   });
 
-  it.each([1, 2, 3, 4, 5, 6])('random object %i: both read what the other one writes', async (seed) => {
+  it.each(Seeds)('random object %i: both write the same bytes, and read them', async (seed) => {
     const value = randomObject(randomizer(seed), 0);
     const file = join(directory, `${seed}.prmt`);
     await writeFile(file, serialize(value));
@@ -71,7 +74,9 @@ describe.skipIf(!existsSync(pcfg))('cross-check with pcfg (C# reference implemen
     const imported = join(directory, `${seed}-imported.prmt`);
     await writeFile(source, JSON.stringify(value));
     await pcfgRun('import', imported, source, '--json');
-    expect(deserialize(await readFile(imported))).toEqual(value);
+    const written = await readFile(imported);
+    expect(deserialize(written)).toEqual(value);
+    expect(sameBytes(serialize(value), written)).toBe(true);
   });
 
   it('writes the same bytes as C#', async () => {

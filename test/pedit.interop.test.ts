@@ -11,6 +11,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decode, Element, encode } from '../src/index.js';
 import { hex, sameBytes } from './helpers.js';
 
+// INTEROP_ROUNDS sets the number of the random trees
+const Seeds = Array.from({ length: Number(process.env.INTEROP_ROUNDS ?? 20) }, (_, index) => index + 1);
+
 const run = promisify(execFile);
 const pedit =
   process.env.PEDIT ?? resolve(import.meta.dirname, '../../Promptuarium/tools/PEdit/bin/Debug/net10.0/pedit.dll');
@@ -81,25 +84,22 @@ describe.skipIf(!existsSync(pedit))('cross-check with pedit (C# reference implem
     await rm(directory, { recursive: true, force: true });
   });
 
-  it.each([1, 2, 3, 4, 5, 6])(
-    'random tree %i: C# reads the JS encoding, and encodes it to the same bytes',
-    async (seed) => {
-      const tree = randomTree(seed);
-      const file = join(directory, `random-${seed}.prm`);
-      const encoded = encode(tree);
-      await writeFile(file, encoded);
+  it.each(Seeds)('random tree %i: C# reads the JS encoding, and encodes it to the same bytes', async (seed) => {
+    const tree = randomTree(seed);
+    const file = join(directory, `random-${seed}.prm`);
+    const encoded = encode(tree);
+    await writeFile(file, encoded);
 
-      // C# decodes the JS encoding to the same tree
-      expect(fromDump(await peditRun('dump', file, '--json')).structurallyEquals(tree)).toBe(true);
+    // C# decodes the JS encoding to the same tree
+    expect(fromDump(await peditRun('dump', file, '--json')).structurallyEquals(tree)).toBe(true);
 
-      // C# encodes the same tree to the same bytes (set saves the file again, with the same root data)
-      const resaved = join(directory, `resaved-${seed}.prm`);
-      const data = tree.data.length > 0 ? `hex:${toHex(tree.data)}` : 'empty';
-      await peditRun('set', file, '/', '--data', data, '--output', resaved);
+    // C# encodes the same tree to the same bytes (set saves the file again, with the same root data)
+    const resaved = join(directory, `resaved-${seed}.prm`);
+    const data = tree.data.length > 0 ? `hex:${toHex(tree.data)}` : 'empty';
+    await peditRun('set', file, '/', '--data', data, '--output', resaved);
 
-      expect(sameBytes(await readFile(resaved), encoded)).toBe(true);
-    },
-  );
+    expect(sameBytes(await readFile(resaved), encoded)).toBe(true);
+  });
 
   it('JS reads the C# encoding of the worked example', async () => {
     const file = join(directory, 'worked.prm');
