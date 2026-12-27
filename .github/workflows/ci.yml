@@ -5,14 +5,20 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   test:
+    name: Node.js ${{ matrix.node-version }}
     runs-on: ubuntu-latest
 
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [20.x, 22.x, 24.x]
+        node-version: [22.x, 24.x, 26.x]
 
     steps:
       - uses: actions/checkout@v4
@@ -24,4 +30,46 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+        env:
+          FUZZ_ROUNDS: 10000
+      - run: node test/smoke.mjs # npm ci has built the package
+
+  runtimes:
+    name: Deno and Bun
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - run: npx --yes deno run test/smoke.mjs
+      - run: npx --yes bun test/smoke.mjs
+
+  # The .NET implementation is the reference: both have to write the same bytes
+  interop:
+    name: Cross-check with .NET
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: fuszenecker/Promptuarium
+          path: reference
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.x
+      - run: dotnet build reference/tools/PEdit
+      - run: dotnet build reference/tools/PCfg
+      - run: npm ci
+      - run: npm run test:interop
+        env:
+          PEDIT: ${{ github.workspace }}/reference/tools/PEdit/bin/Debug/net10.0/pedit.dll
+          PCFG: ${{ github.workspace }}/reference/tools/PCfg/bin/Debug/net10.0/pcfg.dll

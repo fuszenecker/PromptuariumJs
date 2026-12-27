@@ -7,15 +7,60 @@ A Promptuarium tree is a tree of nodes, where every node has a **data** and a **
 - Byte-identical with the reference implementation ([Promptuarium](https://github.com/fuszenecker/Promptuarium), .NET), following the [specification](https://github.com/fuszenecker/Promptuarium/blob/master/BINARY_FORMAT.md).
 - Streaming: decode from Node streams, Web `ReadableStream`s or any (async) iterable of `Uint8Array`; encode in blocks.
 - Arbitrarily deep trees, no recursion; limits for untrusted input.
-- No dependencies; ESM; runs in Node.js (20+), browsers, Deno and Bun.
+- Serializer: stores plain objects, like JSON, but with raw bytes too ([format](https://github.com/fuszenecker/Promptuarium/blob/master/SERIALIZER_FORMAT.md), version 1).
+- No dependencies; ESM; runs in Node.js (22+), browsers, Deno and Bun.
 
 ## Installation
 
 ```sh
-npm install promptuarium
+npm install github:fuszenecker/PromptuariumJs
 ```
 
-## Usage
+The package is not in the npm registry; npm builds it from this repository.
+
+## Storing objects
+
+```ts
+import { deserialize, serialize } from 'promptuarium';
+
+const bytes = serialize({
+  name: 'Cicero',
+  works: ['De re publica', 'De legibus'],
+  active: false,
+  portrait: new Uint8Array([0xff, 0xd8]), // stored as it is, not as base64
+});
+
+deserialize(bytes).name; // 'Cicero'
+```
+
+For the same members in the same order the bytes are identical with the ones of Promptuarium.Serializer (.NET).
+
+| JavaScript             | Stored as                                   |
+| ---------------------- | ------------------------------------------- |
+| `null`                 | `NULL`                                      |
+| `boolean`              | `BOOLEAN`                                   |
+| `number`               | `FLOAT64`                                   |
+| `string`               | `UTF8_STRING`                               |
+| `Uint8Array`, `Buffer` | `BLOB` (comes back as a `Uint8Array`)       |
+| array                  | `ARRAY`                                     |
+| plain object           | `OBJECT` (`undefined` members are left out) |
+- **Nothing is lost silently.** `NaN`, infinities, bigints, `Date`s, other class instances and lone surrogates throw `UNSUPPORTED_VALUE`, with the place of the value (`$.works[1]`). Convert them first, e.g. a `Date` to a string.
+- **Files are checked.** A damaged file, or one with another signature, throws `INVALID_FORMAT`. Comments are checked and skipped.
+- **Limits.** By default 64 levels, 16 MiB and 1 000 000 nodes: see `maxDepth`, `maxBytes` and `maxNodes`.
+- **Only version 1.** Files of version 2 (typed integers, decimals, dates, …) are refused. The .NET library writes version 2 for integers, unless they are declared as `Float64`.
+- **Order.** JavaScript puts names that look like an index (`"0"`, `"42"`) before the others, so such members can change places.
+
+A configuration file has another signature, and an application can have its own (1 to 15 ASCII characters). The reader accepts only the one it is given:
+
+```ts
+import { ConfigurationSignature } from 'promptuarium';
+
+const settings = deserialize(await readFile('settings.prmt'), { signature: ConfigurationSignature });
+```
+
+`toTree` and `fromTree` do the same with a tree instead of bytes.
+
+## Trees
 
 ```ts
 import { decode, Element, encode } from 'promptuarium';
@@ -108,14 +153,16 @@ const root = new ElementBuilder().withSignature(utf8.encode('PRMT')).withChildre
 
 ```sh
 npm install
-npm test               # unit tests, including all test vectors of the specification
-npm run test:interop   # cross-checks with pedit (the .NET reference tool), if ../Promptuarium is built
+npm test               # unit tests with the test vectors of the specifications, and a fuzz test
+npm run test:interop   # cross-checks with pedit and pcfg (the .NET reference tools), if ../Promptuarium is built
 npm run lint
 npm run typecheck
 npm run build
 ```
 
-`test:interop` encodes random trees with this implementation and checks that the reference implementation decodes them to the same tree and encodes them to the same bytes, and vice versa. Set `PEDIT` to the path of `pedit.dll` if the reference implementation is not checked out next to this repository.
+`test:interop` writes random trees and objects with this implementation, and checks that the reference implementation reads the same from them, writes the same bytes, and vice versa. Set `PEDIT` and `PCFG` to the paths of `pedit.dll` and `pcfg.dll` if the reference implementation is not checked out next to this repository.
+
+The fuzz test decodes random and damaged input; `FUZZ_ROUNDS=100000 npm test` runs it longer.
 
 ## License
 

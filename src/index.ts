@@ -12,3 +12,18 @@ export {
 export { Element, type ElementInit } from './element.js';
 export { encode, encodeChunks } from './encoder.js';
 export { PromptuariumError, type PromptuariumErrorCode } from './errors.js';
+export {
+  ConfigurationSignature,
+  type DeserializedObject,
+  type DeserializedValue,
+  type DeserializeOptions,
+  deserialize,
+  type FromTreeOptions,
+  fromTree,
+  GeneralSignature,
+  type SerializableObject,
+  type SerializableValue,
+  type SerializeOptions,
+  serialize,
+  toTree,
+} from './serializer.js';

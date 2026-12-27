@@ -51,28 +51,21 @@ function randomTree(seed: number): Element {
 }
 
 interface DumpNode {
-  depth: number;
-  data: { hex: string } | null;
-  metadata: { hex: string } | null;
+  data?: { hex: string };
+  metadata?: { hex: string };
+  children?: DumpNode[];
 }
 
-/** Rebuilds a tree from `pedit dump --json` (a flat list in pre-order). */
+/** Rebuilds a tree from `pedit dump --json`. */
 function fromDump(json: string): Element {
-  const nodes = (JSON.parse(json) as { nodes: DumpNode[] }).nodes;
-  const path: Element[] = [];
-
-  for (const entry of nodes) {
-    const element = new Element({
-      data: entry.data ? hex(entry.data.hex) : new Uint8Array(0),
-      metadata: entry.metadata ? hex(entry.metadata.hex) : new Uint8Array(0),
+  const build = (node: DumpNode): Element =>
+    new Element({
+      data: hex(node.data?.hex ?? ''),
+      metadata: hex(node.metadata?.hex ?? ''),
+      children: (node.children ?? []).map(build),
     });
 
-    path.length = entry.depth;
-    path.at(-1)?.add(element);
-    path.push(element);
-  }
-
-  return path[0] as Element;
+  return build(JSON.parse(json));
 }
 
 const toHex = (bytes: Uint8Array) => Buffer.from(bytes).toString('hex');
@@ -81,7 +74,7 @@ describe.skipIf(!existsSync(pedit))('cross-check with pedit (C# reference implem
   let directory: string;
 
   beforeAll(async () => {
-    directory = await mkdtemp(join(tmpdir(), 'promptuarium-js-'));
+    directory = await mkdtemp(join(tmpdir(), 'promptuarium-'));
   });
 
   afterAll(async () => {

@@ -1,6 +1,7 @@
 {
   "name": "promptuarium",
   "version": "1.0.0",
+  "private": true,
   "description": "Promptuarium: a space-efficient, streamable binary container for trees, where every node has data, metadata and children.",
   "keywords": [
     "promptuarium",
@@ -33,16 +34,16 @@
   ],
   "sideEffects": false,
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --exclude test/pedit.test.ts",
-    "test:interop": "vitest run test/pedit.test.ts",
+    "test": "vitest run --exclude \"test/*.interop.test.ts\"",
+    "test:interop": "vitest run .interop.test.ts",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build"
+    "prepare": "npm run build"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.3",
