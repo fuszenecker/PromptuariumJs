@@ -9,12 +9,7 @@
  * - `INVALID_OPERATION`: a tree operation would break the tree (e.g. a cycle), or the arguments contradict each other.
  */
 export type PromptuariumErrorCode =
-  | 'ABOVE_ROOT'
-  | 'UNEXPECTED_END'
-  | 'LIMIT_EXCEEDED'
-  | 'INVALID_FORMAT'
-  | 'UNSUPPORTED_VALUE'
-  | 'INVALID_OPERATION';
+  'ABOVE_ROOT' | 'UNEXPECTED_END' | 'LIMIT_EXCEEDED' | 'INVALID_FORMAT' | 'UNSUPPORTED_VALUE' | 'INVALID_OPERATION';
 
 /**
  * An invalid stream or file, an exceeded limit, a value that can not be stored, or an invalid tree operation.

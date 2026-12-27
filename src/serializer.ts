@@ -14,13 +14,7 @@ export const ConfigurationSignature = 'PRMT:CFG1-LE';
 
 /** A value that version 1 of the serializer format can hold. */
 export type SerializableValue =
-  | null
-  | boolean
-  | number
-  | string
-  | Uint8Array
-  | readonly SerializableValue[]
-  | SerializableObject;
+  null | boolean | number | string | Uint8Array | readonly SerializableValue[] | SerializableObject;
 
 /** An object of serializable values. Members that are `undefined` are left out, as in JSON. */
 export interface SerializableObject {
@@ -29,13 +23,7 @@ export interface SerializableObject {
 
 /** A value read by {@link deserialize}. */
 export type DeserializedValue =
-  | null
-  | boolean
-  | number
-  | string
-  | Uint8Array
-  | DeserializedValue[]
-  | DeserializedObject;
+  null | boolean | number | string | Uint8Array | DeserializedValue[] | DeserializedObject;
 
 /** An object read by {@link deserialize}. */
 export interface DeserializedObject {
